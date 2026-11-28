@@ -3,10 +3,11 @@ package stockdate.presentation.dto.response;
 import stockdate.ExpirationDateType;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 // Batch data sent to the web, including calculated expiration information.
 public record BatchDTO(
-        Long id,
+        UUID id,
         String productName,
         String category,
         Long categoryId,
@@ -16,7 +17,8 @@ public record BatchDTO(
         ExpirationDateType expirationDateType,
         long daysUntilExpiration,
         ExpirationStatus status,
-        boolean dispatchable
+        boolean dispatchable,
+        boolean active
 ) {
     public enum ExpirationStatus {
         EXPIRED,

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f5f7f2">
     <title>StockDate | Products</title>
-    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/styles.css?v=2">
     <script src="/js/common.js" defer></script>
     <script src="/js/app.js" defer></script>
 </head>
@@ -13,16 +13,40 @@
 <div class="app-shell">
     <main class="main-content">
         <header class="topbar">
-            <a class="mobile-brand" href="/index.html" aria-label="Back to StockDate home">
-                <span class="brand-mark" aria-hidden="true">S</span>
-                <span>StockDate</span>
-            </a>
-            <p class="topbar-note">Food inventory management</p>
-            <a class="button button-primary topbar-action" href="/main.html">Main menu</a>
+            <div class="topbar-identity">
+                <a class="mobile-brand" href="/index.html" aria-label="Back to StockDate home">
+                    <span class="brand-mark" aria-hidden="true">S</span>
+                    <span>StockDate</span>
+                </a>
+                <p class="topbar-note">Food inventory management</p>
+            </div>
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a class="button button-secondary topbar-action" href="/main.html">Dashboard</a>
+                <a class="button button-primary topbar-action" href="/products.html" aria-current="page">Products</a>
+                <a class="button button-secondary topbar-action" href="/admin/users.html" data-admin-link hidden>Users</a>
+                <a class="button button-secondary topbar-action" href="/admin/reports.html" data-admin-link hidden>Reports</a>
+                <a class="button button-secondary topbar-action" href="/admin/discards.html" data-admin-link hidden>Discard</a>
+                <a class="button button-secondary topbar-action" href="/movements.html">History</a>
+                <a class="button button-secondary topbar-action" href="/dispatch.html">Dispatch</a>
+                <form action="/logout" method="post">
+                    <input type="hidden" name="_csrf">
+                    <button class="button button-secondary topbar-action logout-button" type="submit" disabled>Log out</button>
+                </form>
+            </nav>
         </header>
 
         <div class="page-content">
             <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+            <dialog id="deactivate-dialog" class="confirm-dialog" aria-labelledby="deactivate-dialog-title">
+                <form method="dialog">
+                    <h2 id="deactivate-dialog-title">Deactivate this batch?</h2>
+                    <p class="muted">It will be removed from active stock but remain in movement history.</p>
+                    <div class="form-actions">
+                        <button class="button button-secondary" type="submit" value="cancel">Cancel</button>
+                        <button class="button button-primary" type="submit" value="confirm">Deactivate</button>
+                    </div>
+                </form>
+            </dialog>
             <section id="inventory-view" class="view">
                 <div class="page-heading">
                     <div>
@@ -42,10 +66,26 @@
                             <span class="sr-only">Search by product or category</span>
                             <input id="inventory-search" type="search" placeholder="Search by product or category">
                         </label>
+                        <label>
+                            <span class="sr-only">Filter by category</span>
+                            <select id="inventory-category" class="inventory-filter-select">
+                                <option value="">All categories</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="sr-only">Filter by expiration status</span>
+                            <select id="inventory-status" class="inventory-filter-select">
+                                <option value="">All statuses</option>
+                                <option value="EXPIRED">Expired</option>
+                                <option value="RED">Expiring soon</option>
+                                <option value="YELLOW">Upcoming</option>
+                                <option value="GREEN">In date</option>
+                            </select>
+                        </label>
                         <span id="inventory-count" class="muted"></span>
                     </div>
                     <div class="table-wrap">
-                        <table>
+                        <table class="inventory-table">
                             <thead>
                             <tr>
                                 <th>Product</th>
@@ -54,6 +94,7 @@
                                 <th>Storage location</th>
                                 <th>Expiration</th>
                                 <th>Status</th>
+                                <th>Active</th>
                                 <th><span class="sr-only">Actions</span></th>
                             </tr>
                             </thead>
@@ -64,6 +105,9 @@
                         <span class="empty-icon" aria-hidden="true"></span>
                         <h2 id="inventory-empty-title">No batches yet</h2>
                         <p id="inventory-empty-copy">Add your first batch to see it here.</p>
+                        <button id="clear-inventory-filters" class="button button-secondary" type="button" hidden>
+                            Clear filters
+                        </button>
                         <button class="button button-primary" type="button" data-open-register>Add batch</button>
                     </div>
                 </section>
@@ -89,11 +133,16 @@
                                 <span>Category</span>
                                 <select name="categoryId" required>
                                     <option value="">Select a category</option>
+                                    <option value="NEW">Add a new category…</option>
                                 </select>
+                            </label>
+                            <label id="new-category-field" class="form-field" hidden>
+                                <span>New category name</span>
+                                <input name="newCategoryName" type="text" maxlength="50" placeholder="e.g. Canned goods">
                             </label>
                             <label class="form-field">
                                 <span>Quantity (units)</span>
-                                <input name="quantity" type="number" min="1" step="1" placeholder="e.g. 20" required>
+                                <input name="quantity" type="number" min="0" step="1" placeholder="e.g. 20" required>
                             </label>
                             <label class="form-field">
                                 <span>Storage location</span>
@@ -111,7 +160,7 @@
                                 </select>
                             </label>
                         </div>
-                        <p class="form-hint">All fields are required. The expiration date cannot be in the past.</p>
+                        <p class="form-hint">All fields are required. Past use-by dates are not allowed. For past best-before dates, confirm the food is still in good condition.</p>
                         <div class="form-actions">
                             <button class="button button-secondary" type="button" data-cancel-form>Cancel</button>
                             <button id="batch-form-submit" class="button button-primary" type="submit">Save batch</button>

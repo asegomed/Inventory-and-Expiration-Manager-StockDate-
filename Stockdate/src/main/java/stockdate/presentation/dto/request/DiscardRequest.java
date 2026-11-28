@@ -1,5 +1,14 @@
 package stockdate.presentation.dto.request;
 
-// Placeholder for UC-06 (discard a batch with a reason). Not implemented yet.
-public class DiscardRequest {
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import stockdate.persistence.entity.DiscardReason;
+
+import java.util.UUID;
+
+public record DiscardRequest(
+        @NotNull UUID batchId,
+        @NotNull @Positive Integer quantity,
+        @NotNull DiscardReason reason
+) {
 }

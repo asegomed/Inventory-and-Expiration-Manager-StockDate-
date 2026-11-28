@@ -21,6 +21,10 @@ public class CategoryEntity {
     protected CategoryEntity() {
     }
 
+    public CategoryEntity(String name) {
+        this.name = name;
+    }
+
     public Long getId() {
         return id;
     }

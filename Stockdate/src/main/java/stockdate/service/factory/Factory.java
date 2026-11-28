@@ -48,6 +48,14 @@ public class Factory {
         return strategies.get(type);
     }
 
+    public int getRedDaysThreshold() {
+        return redDays;
+    }
+
+    public int getYellowDaysThreshold() {
+        return yellowDays;
+    }
+
     public BatchEntity createBatch(CreateBatchRequest request, CategoryEntity category) {
         CreateBatchRequest data = request.trimmed();
         return new BatchEntity(data.productName(), category, data.quantity(),
@@ -61,7 +69,7 @@ public class Factory {
         return new BatchDTO(batch.getId(), batch.getProductName(), batch.getCategory().getName(),
                 batch.getCategory().getId(), batch.getQuantity(),
                 batch.getStorageLocation(), batch.getExpirationDate(), batch.getExpirationDateType(),
-                days, classify(days), dispatchable);
+                days, classify(days), dispatchable, batch.isActive());
     }
 
     private ExpirationStatus classify(long daysUntilExpiration) {

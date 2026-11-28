@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>StockDate | Monthly report</title>
+    <link rel="stylesheet" href="/css/styles.css?v=3">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/admin.js?v=3" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-identity">
+                <a class="mobile-brand" href="/main.html" aria-label="StockDate home">
+                    <span class="brand-mark" aria-hidden="true">S</span>
+                    <span>StockDate</span>
+                </a>
+                <p class="topbar-note">Food inventory management</p>
+            </div>
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a class="button button-primary topbar-action" href="/main.html">Dashboard</a>
+                <a class="button button-secondary topbar-action" href="/products.html">Products</a>
+                <a class="button button-secondary topbar-action" href="/admin/users.html">Users</a>
+                <a class="button button-secondary topbar-action" href="/admin/discards.html">Discard</a>
+                <a class="button button-secondary topbar-action" href="/movements.html">History</a>
+                <form action="/logout" method="post">
+                    <input type="hidden" name="_csrf">
+                    <button class="button button-secondary topbar-action logout-button" type="submit" disabled>Log out</button>
+                </form>
+            </nav>
+        </header>
+
+        <div class="page-content">
+            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+            <section class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">ADMINISTRATION</p>
+                        <h1>Monthly waste report</h1>
+                        <p class="muted">Review monthly stock movements and export a CSV summary.</p>
+                    </div>
+                </div>
+
+                <section class="content-card form-card user-form-card">
+                    <form id="report-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Month</span>
+                                <select id="report-month" name="month" required>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                            </label>
+                            <label class="form-field">
+                                <span>Year</span>
+                                <input id="report-year" name="year" type="number" min="1900" max="9999"
+                                       step="1" required>
+                            </label>
+                        </div>
+                        <p class="form-hint">
+                            Waste rate = discarded units ÷ (dispatched units + discarded units) × 100.
+                        </p>
+                        <div class="form-actions">
+                            <a id="report-csv" class="button button-secondary" href="#" hidden>Export CSV</a>
+                            <button class="button button-primary" type="submit">Generate report</button>
+                        </div>
+                    </form>
+                </section>
+
+                <p id="report-empty" class="empty-state" hidden>
+                    No transaction records found for the selected period.
+                </p>
+
+                <section id="report-results" hidden>
+                    <div class="summary-grid" aria-label="Monthly movement totals">
+                        <article class="summary-card">
+                            <p class="summary-label">Received</p>
+                            <p id="report-entries" class="summary-value">0</p>
+                            <span class="summary-help">units</span>
+                        </article>
+                        <article class="summary-card">
+                            <p class="summary-label">Dispatched</p>
+                            <p id="report-dispatched" class="summary-value">0</p>
+                            <span class="summary-help">units</span>
+                        </article>
+                        <article class="summary-card">
+                            <p class="summary-label">Discarded</p>
+                            <p id="report-discarded" class="summary-value">0</p>
+                            <span class="summary-help">units</span>
+                        </article>
+                        <article class="summary-card">
+                            <p class="summary-label">Waste rate</p>
+                            <p id="report-waste-rate" class="summary-value">N/A</p>
+                            <span class="summary-help">of dispatched and discarded units</span>
+                        </article>
+                    </div>
+                    <section class="content-card">
+                        <div class="card-heading">
+                            <div>
+                                <h2>Movement totals</h2>
+                                <p class="muted">Units recorded during the selected month.</p>
+                            </div>
+                        </div>
+                        <div id="report-chart" class="report-chart" role="img"></div>
+                    </section>
+                </section>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

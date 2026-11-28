@@ -1,13 +1,37 @@
 <!doctype html>
-<html lang="en"> <!-- Redirects to the dashboard. Will become the login page with UC-01. -->
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=/main.html">
     <title>StockDate</title>
+    <link rel="stylesheet" href="/css/styles.css?v=2">
+    <script src="/js/login.js?v=2" defer></script>
 </head>
 <body>
-<p>Opening StockDate… <a href="/main.html">Continue to the home page</a>.</p>
-<script>window.location.replace("/main.html");</script>
+<main class="login-shell">
+    <section class="login-card">
+        <a class="login-brand" href="/index.html" aria-label="StockDate">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>StockDate</span>
+        </a>
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1>Sign in</h1>
+        <p class="muted login-intro">Sign in to manage your food inventory.</p>
+        <div id="login-error" class="notice error" role="alert" hidden></div>
+        <div id="login-logout" class="notice" role="status" hidden>You have been signed out.</div>
+        <form id="login-form" action="/login" method="post">
+            <input id="csrf-token" type="hidden" name="_csrf">
+            <label class="form-field">
+                <span>Username</span>
+                <input name="username" type="text" autocomplete="username" required autofocus>
+            </label>
+            <label class="form-field">
+                <span>Password</span>
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button id="login-submit" class="button button-primary login-submit" type="submit" disabled>Sign in</button>
+        </form>
+    </section>
+</main>
 </body>
 </html>

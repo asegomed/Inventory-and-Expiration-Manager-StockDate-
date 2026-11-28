@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>StockDate | Discard stock</title>
+    <link rel="stylesheet" href="/css/styles.css?v=3">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/inventory-operations.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-identity">
+                <a class="mobile-brand" href="/main.html" aria-label="StockDate home">
+                    <span class="brand-mark" aria-hidden="true">S</span>
+                    <span>StockDate</span>
+                </a>
+                <p class="topbar-note">Food inventory management</p>
+            </div>
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a class="button button-primary topbar-action" href="/main.html">Dashboard</a>
+                <a class="button button-secondary topbar-action" href="/admin/users.html">Users</a>
+                <a class="button button-secondary topbar-action" href="/admin/reports.html">Reports</a>
+                <a class="button button-secondary topbar-action" href="/movements.html">History</a>
+                <form action="/logout" method="post">
+                    <input type="hidden" name="_csrf">
+                    <button class="button button-secondary topbar-action logout-button" type="submit" disabled>Log out</button>
+                </form>
+            </nav>
+        </header>
+
+        <div class="page-content">
+            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+            <section class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">ADMINISTRATION</p>
+                        <h1>Discard stock</h1>
+                        <p class="muted">Record spoiled, damaged, or expired units.</p>
+                    </div>
+                </div>
+                <section class="content-card form-card">
+                    <form id="discard-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Batch (expired batches first)</span>
+                                <select name="batchId" required>
+                                    <option value="">Select a batch</option>
+                                </select>
+                            </label>
+                            <label class="form-field">
+                                <span>Quantity (units)</span>
+                                <input name="quantity" type="number" min="1" step="1" required disabled>
+                            </label>
+                            <label class="form-field">
+                                <span>Reason</span>
+                                <select name="reason" required>
+                                    <option value="">Select a reason</option>
+                                    <option value="EXPIRED">Expired</option>
+                                    <option value="DAMAGED">Damaged</option>
+                                    <option value="SPOILED">Spoiled</option>
+                                    <option value="OTHER">Other</option>
+                                </select>
+                            </label>
+                        </div>
+                        <p id="discard-hint" class="form-hint"></p>
+                        <div class="form-actions">
+                            <button class="button button-primary" type="submit">Confirm discard</button>
+                        </div>
+                    </form>
+                </section>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

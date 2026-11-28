@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>StockDate | Dispatch</title>
+    <link rel="stylesheet" href="/css/styles.css?v=2">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/inventory-operations.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-identity">
+                <a class="mobile-brand" href="/main.html" aria-label="StockDate home">
+                    <span class="brand-mark" aria-hidden="true">S</span>
+                    <span>StockDate</span>
+                </a>
+                <p class="topbar-note">Food inventory management</p>
+            </div>
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a class="button button-secondary topbar-action" href="/main.html">Dashboard</a>
+                <a class="button button-secondary topbar-action" href="/products.html">Products</a>
+                <a class="button button-primary topbar-action" href="/dispatch.html" aria-current="page">Dispatch</a>
+                <a class="button button-secondary topbar-action" href="/admin/users.html" data-admin-link hidden>Users</a>
+                <a class="button button-secondary topbar-action" href="/admin/reports.html" data-admin-link hidden>Reports</a>
+                <a class="button button-secondary topbar-action" href="/admin/discards.html" data-admin-link hidden>Discard</a>
+                <a class="button button-secondary topbar-action" href="/movements.html">History</a>
+                <form action="/logout" method="post">
+                    <input type="hidden" name="_csrf">
+                    <button class="button button-secondary topbar-action logout-button" type="submit" disabled>Log out</button>
+                </form>
+            </nav>
+        </header>
+
+        <div class="page-content">
+            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+            <section class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">STOCK OUT</p>
+                        <h1>Dispatch food</h1>
+                        <p class="muted">Pick the earliest-expiring available batch first.</p>
+                    </div>
+                </div>
+                <section class="content-card form-card">
+                    <form id="dispatch-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Product</span>
+                                <select name="productName" required>
+                                    <option value="">Select a product</option>
+                                </select>
+                            </label>
+                            <label class="form-field">
+                                <span>Batch (earliest expiration first)</span>
+                                <select name="batchId" required disabled>
+                                    <option value="">Select a batch</option>
+                                </select>
+                            </label>
+                            <label class="form-field">
+                                <span>Quantity (units)</span>
+                                <input name="quantity" type="number" min="1" step="1" required disabled>
+                            </label>
+                            <label id="override-field" class="form-field" hidden>
+                                <span>FEFO override reason (required)</span>
+                                <input name="overrideReason" type="text" maxlength="250">
+                            </label>
+                        </div>
+                        <p id="dispatch-hint" class="form-hint"></p>
+                        <div class="form-actions">
+                            <button class="button button-primary" type="submit">Confirm dispatch</button>
+                        </div>
+                    </form>
+                </section>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -11,18 +11,23 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import stockdate.ExpirationDateType;
 import stockdate.persistence.converter.LocalDateStringConverter;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "batch")
 public class BatchEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "id", nullable = false, updatable = false, length = 36)
+    private UUID id;
 
     @Column(name = "product_name", nullable = false)
     private String productName;
@@ -44,6 +49,9 @@ public class BatchEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "expiration_date_type", nullable = false)
     private ExpirationDateType expirationDateType;
+
+    @Column(nullable = false)
+    private boolean active = true;
 
     protected BatchEntity() {
     }
@@ -70,8 +78,16 @@ public class BatchEntity {
         this.expirationDateType = expirationDateType;
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void deactivate() {
+        active = false;
     }
 
     public String getProductName() {

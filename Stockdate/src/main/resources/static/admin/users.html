@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>StockDate | Users</title>
+    <link rel="stylesheet" href="/css/styles.css?v=2">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/admin.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-identity">
+                <a class="mobile-brand" href="/main.html" aria-label="StockDate home">
+                    <span class="brand-mark" aria-hidden="true">S</span>
+                    <span>StockDate</span>
+                </a>
+                <p class="topbar-note">Food inventory management</p>
+            </div>
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a class="button button-primary topbar-action" href="/main.html">Dashboard</a>
+                <a class="button button-secondary topbar-action" href="/admin/reports.html">Reports</a>
+                <form action="/logout" method="post">
+                    <input type="hidden" name="_csrf">
+                    <button class="button button-secondary topbar-action logout-button" type="submit" disabled>Log out</button>
+                </form>
+            </nav>
+        </header>
+
+        <div class="page-content">
+            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+            <section class="view">
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">ADMINISTRATION</p>
+                        <h1>User management</h1>
+                        <p class="muted">Create accounts and manage roles and access.</p>
+                    </div>
+                </div>
+
+                <section class="content-card form-card user-form-card user-management-form-card">
+                    <h2 id="user-form-title">Add a user</h2>
+                    <form id="user-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Username</span>
+                                <input name="username" type="text" maxlength="50" autocomplete="off" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Full name</span>
+                                <input name="fullName" type="text" maxlength="100" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Role</span>
+                                <select name="role" required>
+                                    <option value="VOLUNTEER">Volunteer</option>
+                                    <option value="ADMIN">Admin</option>
+                                </select>
+                            </label>
+                            <label class="form-field">
+                                <span id="password-label">Password</span>
+                                <input name="password" type="password" minlength="8" maxlength="72"
+                                       autocomplete="new-password" required>
+                            </label>
+                        </div>
+                        <label id="active-field" class="user-active-field" hidden>
+                            <input name="active" type="checkbox" checked>
+                            <span>Account active</span>
+                        </label>
+                        <p id="password-hint" class="form-hint">Use at least 8 characters for the password (with one Uppercase letter and a special character).</p>
+                        <div class="form-actions">
+                            <button id="cancel-edit" class="button button-secondary" type="button" hidden>Cancel</button>
+                            <button id="user-submit" class="button button-primary" type="submit">Create user</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="content-card user-list-card">
+                    <div class="card-heading">
+                        <div>
+                            <h2>Accounts</h2>
+                            <p class="muted">Passwords are never shown.</p>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Full name</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th><span class="sr-only">Actions</span></th>
+                            </tr>
+                            </thead>
+                            <tbody id="user-rows"></tbody>
+                        </table>
+                    </div>
+                    <div id="users-empty" class="empty-state" hidden>
+                        <h2>No accounts found</h2>
+                    </div>
+                </section>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

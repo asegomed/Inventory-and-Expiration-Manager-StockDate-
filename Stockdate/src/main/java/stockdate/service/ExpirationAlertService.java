@@ -60,7 +60,7 @@ public class ExpirationAlertService implements Observer {
         List<BatchDTO> pinned = new ArrayList<>();
         BatchDTO nextExpiring = null;
         // Batches come sorted by expiration date, so the first one not yet expired is the next to expire.
-        for (BatchEntity batch : inventoryRepository.findAllByOrderByExpirationDateAscIdAsc()) {
+        for (BatchEntity batch : inventoryRepository.findAllByActiveTrueOrderByExpirationDateAscIdAsc()) {
             BatchDTO dto = factory.createBatchDto(batch, today);
             counts.merge(dto.status(), 1, Integer::sum);
             if (dto.status() == ExpirationStatus.EXPIRED || dto.status() == ExpirationStatus.RED) {

@@ -12,7 +12,10 @@ version = '0.0.1-SNAPSHOT'
 description = 'Stockdate'
 
 def localAppData = System.getenv('LOCALAPPDATA')
-if (localAppData) {
+def verificationBuildDir = System.getenv('STOCKDATE_BUILD_DIR')
+if (verificationBuildDir) {
+    layout.buildDirectory.set(file(verificationBuildDir))
+} else if (localAppData) {
     layout.buildDirectory.set(file("${localAppData}/Stockdate/${rootProject.name}/build"))
 }
 
@@ -41,12 +44,27 @@ dependencies {
     runtimeOnly 'org.hibernate.orm:hibernate-community-dialects'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'performance'
+    }
     finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.register('performanceTest', Test) {
+    description = 'Runs API response-time checks against the Phase 1 targets.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'performance'
+    }
+    shouldRunAfter tasks.named('test')
 }
 
 jacoco {
@@ -59,6 +77,29 @@ tasks.named('jacocoTestReport') {
         xml.required = true
         html.required = true
     }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test')
+    violationRules {
+        rule {
+            element = 'CLASS'
+            includes = [
+                    'stockdate.service.InventoryManager',
+                    'stockdate.service.ExpirationAlertService',
+                    'stockdate.service.ReportService'
+            ]
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('jacocoTestCoverageVerification')
 }
 
 checkstyle {

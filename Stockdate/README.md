@@ -18,7 +18,7 @@ run:
 
 ```text
 Windows:     start.bat
-macOS/Linux: ./start.sh
+macOS/Linux: sh ./start.sh
 ```
 
 The application starts at `http://localhost:8080` and attempts to open the
@@ -29,13 +29,37 @@ there manually. Stop the application with `Ctrl+C`.
 
 ```text
 Windows:     gradlew.bat build
-macOS/Linux: ./gradlew build
+macOS/Linux: sh ./gradlew build
 ```
 
-`build` compiles the code and runs Checkstyle and PMD. The former
-`src/test/` directory has been removed, so there are currently no project
-tests to run and no meaningful JaCoCo coverage report. The Gradle test
-configuration remains available if tests are added later.
+`build` compiles the code and runs Checkstyle and PMD. The `src/test/` suite
+includes an automated WCAG AA contrast check for the four
+expiration-status badges, along with functional tests for login failures,
+inventory operations, the expiration dashboard and monthly reports. JaCoCo
+enforces at least 80% line coverage for the three core inventory, expiration
+alert and report services during `check` and `build`.
+
+The volunteer admin-route checks run with `build`; the API batch-save timing
+check is separate because timing depends on the machine:
+
+```text
+Windows:     gradlew.bat performanceTest
+macOS/Linux: sh ./gradlew performanceTest
+```
+
+`scripts/verify_availability.py` monitors `/actuator/health` for eight hours
+by default, writes every probe to a CSV, and exits unsuccessfully below 99%.
+For example:
+
+```text
+python scripts/verify_availability.py --url http://localhost:8080/actuator/health
+```
+
+`scripts/verify_portable_jar.py` and `scripts/verify_crash_atomicity.py`
+exercise a packaged executable JAR using a temporary SQLite database. The
+GitHub Actions workflow runs both checks on Windows, macOS, and Linux. The
+crash check uses only the `fault-injection` Spring profile; do not use that
+profile for a normal application run.
 
 | Tool | Configuration | Report (Windows) |
 |---|---|---|
@@ -49,20 +73,43 @@ On Windows the `build/` folder is placed under
 ## Pages
 
 - `/` and `/main.html`: home dashboard with batch totals, upcoming expirations,
-  and the nearest expiration.
+  the nearest expiration, and a banner listing expired batches that need review.
 - `/products.html`: searchable product list and form to add or edit batches.
   Use the **Main menu** button to return to the dashboard.
-- `/index.html`: redirects to `/main.html`.
+- `/movements.html`: recorded stock entries and adjustments with user and time.
+- `/dispatch.html`: dispatch units from active stock with FEFO checks.
+- `/admin/discards.html`: admin-only page to record stock write-offs.
+- `/admin/reports.html`: admin-only monthly movement and waste report with CSV export.
+- `/index.html`: login page.
+
+The first startup creates an `admin` account if the database has no users.
+The default password is `ChangeMe123!`; change it for your environment with
+`STOCKDATE_ADMIN_PASSWORD` (and optionally `STOCKDATE_ADMIN_USERNAME`) before
+starting the application. The password is stored as a BCrypt hash. The default
+account is only created when there are no existing users.
+
+All pages and API routes require a signed-in session except the login page,
+static CSS/JavaScript, the CSRF-token endpoint, and `/actuator/health`.
+Sessions expire after 45 minutes of inactivity. Routes under `/api/admin/`
+require the `ADMIN` role. Admins can manage accounts at `/admin/users.html`.
 
 ## REST API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/inventory` | List batches, ordered by expiration date (FEFO) |
+| `GET` | `/api/inventory` | Search active batches with optional `q`, `categoryId` and `status` filters; ordered by expiration date |
 | `POST` | `/api/inventory` | Register a batch |
 | `PUT` | `/api/inventory/{id}` | Update an existing batch |
-| `DELETE` | `/api/inventory/{id}` | Delete a batch (204, or 404 if it does not exist) |
+| `DELETE` | `/api/inventory/{id}` | Mark a batch inactive and keep its history (204, or 404 if missing) |
 | `GET` | `/api/dashboard` | Dashboard summary: count per tier, pinned batches (Expired and Red) and next batch to expire |
+| `GET` | `/api/movements` | Stock movement history with batch, user, type, quantity and timestamp |
+| `POST` | `/api/inventory/{id}/dispatch` | Dispatch units from a batch (FEFO protected; authenticated) |
+| `POST` | `/api/admin/discards` | Discard units from a batch with a reason (admin only) |
+| `GET` | `/api/admin/reports/monthly?month=YYYY-MM` | Monthly movement totals and waste rate (admin only) |
+| `GET` | `/api/admin/reports/monthly.csv?month=YYYY-MM` | Download the monthly report as CSV (admin only) |
+| `GET` | `/api/admin/users` | List users (admin only) |
+| `POST` | `/api/admin/users` | Create a user (admin only) |
+| `PUT` | `/api/admin/users/{id}` | Edit a user, role, active state or password (admin only) |
 | `GET` | `/actuator/health` | Application health check |
 
 Invalid batch data returns HTTP 400; updating or deleting a missing batch
@@ -110,8 +157,8 @@ src/main/
 - `persistence/` maps Java objects to the SQLite database through Spring Data
   JPA. `schema.sql` creates the tables; Hibernate schema generation is
   disabled (`ddl-auto=none`).
-- `config/SecurityConfig.java` adds Spring Security with every route open for
-  now, and provides the BCrypt `PasswordEncoder` for the future login.
+- `config/SecurityConfig.java` protects application routes with session-based
+  Spring Security, CSRF protection and admin-only route authorization.
 
 ## Design patterns
 
@@ -126,20 +173,34 @@ src/main/
 Implemented:
 
 - Batch registration, editing, deletion and listing (UC-02, partly UC-03).
-- Dashboard summary endpoint with cache (partly UC-05).
+- Dashboard summary endpoint with cache, an expired-stock alert, and an explicit
+  retryable error state that hides unavailable counts (UC-05).
+- The expired-stock banner lists each expired batch with its product, quantity,
+  location, and expiration date.
+- Login with BCrypt password hashing, a bootstrap admin account, session
+  timeout and admin-route authorization (UC-01).
+- Admin user management: create accounts, edit full names and roles, reset
+  passwords, and deactivate accounts while protecting the last active admin
+  (UC-08).
+- Stock-entry movement history with user and timestamp, UUID batch IDs, and
+  soft deactivation that preserves batch and movement history.
+- Batch changes and their ENTRY, ADJUSTMENT, DISPATCH, DISCARD or deactivation
+  movements are saved together in transactional service operations.
+- Category endpoints return response DTOs rather than persistence entities.
+- Past best-before batch registration or editing requires confirmation that
+  the food is still in good condition; past use-by dates remain rejected.
+- FEFO dispatch with required override reasons, and admin-only discard
+  recording with a required reason (UC-04 and UC-06).
+- Database-backed inventory search by product, category or storage location,
+  with category and expiration-status filters and a clear no-results message (UC-03).
+- Admin monthly reports with movement totals, a chart and CSV export (UC-07).
+  Waste rate is discarded units divided by dispatched plus discarded units;
+  it is shown as N/A when there are no outgoing units.
+- Status badges use text labels and colors that meet the WCAG AA 4.5:1 normal
+  text contrast target, checked by `StatusBadgeContrastTest`.
 - Observer, Strategy and Factory design patterns.
 - Build and static checks with Checkstyle and PMD. The test sources have
   been removed, so the configured Gradle test task currently has no tests to run.
-
-Not implemented yet:
-
-- Login, roles and user management (UC-01, UC-08). Spring Security is
-  included but every route is open.
-- Dispatch with FEFO (UC-04), discards (UC-06) and monthly reports (UC-07).
-- Normalized database schema: only the `batch` table exists; `users`,
-  `categories` and `stock_movements` are still to be created.
-- The frontend still calculates the dashboard itself instead of calling
-  `/api/dashboard`.
 
 ## Local data
 

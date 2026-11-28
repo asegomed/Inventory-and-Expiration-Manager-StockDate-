@@ -1,6 +1,13 @@
 // Dashboard page (UC-05). The summary is calculated and cached by the server (GET /api/dashboard).
 const DASHBOARD_URL = "/api/dashboard";
 const elements = {
+    dashboardData: document.querySelector("#dashboard-data"),
+    dashboardError: document.querySelector("#dashboard-error"),
+    dashboardErrorMessage: document.querySelector("#dashboard-error-message"),
+    dashboardRetry: document.querySelector("#dashboard-retry"),
+    expiredStockBanner: document.querySelector("#expired-stock-banner"),
+    expiredStockMessage: document.querySelector("#expired-stock-message"),
+    expiredStockBatches: document.querySelector("#expired-stock-batches"),
     dashboardBatches: document.querySelector("#dashboard-batches"),
     totalCount: document.querySelector("#total-count"),
     redCount: document.querySelector("#red-count"),
@@ -24,6 +31,17 @@ function expirationText(batch) {
 
 function renderDashboard(dashboard) {
     const total = dashboard.expiredCount + dashboard.redCount + dashboard.yellowCount + dashboard.greenCount;
+    const expiredBatches = dashboard.pinnedBatches.filter(batch => batch.status === "EXPIRED");
+    elements.expiredStockBanner.hidden = dashboard.expiredCount === 0;
+    elements.expiredStockMessage.textContent = `${dashboard.expiredCount} active ${
+        dashboard.expiredCount === 1 ? "batch has" : "batches have"
+    } ${dashboard.expiredCount === 1 ? "passed its expiration date." : "passed their expiration dates."}`;
+    elements.expiredStockBatches.innerHTML = expiredBatches.map(batch => `
+        <li>
+            <strong>${escapeHtml(batch.productName)}</strong>
+            — ${batch.quantity} units, ${escapeHtml(batch.storageLocation)},
+            expired ${formatDate(batch.expirationDate)}
+        </li>`).join("");
     elements.totalCount.textContent = total;
     elements.redCount.textContent = dashboard.redCount;
     elements.expiredCount.textContent = dashboard.expiredCount;
@@ -67,13 +85,20 @@ async function loadDashboard() {
     try {
         const response = await fetch(DASHBOARD_URL);
         if (!response.ok) {
-            throw new Error("Could not load the dashboard.");
+            throw new Error(`Could not load the dashboard (HTTP ${response.status}).`);
         }
         renderDashboard(await response.json());
+        elements.dashboardError.hidden = true;
+        elements.dashboardData.hidden = false;
     } catch (error) {
-        showNotice(`${error.message} Make sure StockDate is running, then try refreshing.`, true);
+        elements.dashboardData.hidden = true;
+        elements.dashboardErrorMessage.textContent =
+            `${error.message} Check the connection and try again.`;
+        elements.dashboardError.hidden = false;
     }
 }
+
+elements.dashboardRetry.addEventListener("click", loadDashboard);
 
 document.querySelector("#today-label").textContent = new Intl.DateTimeFormat("en-US", {
     weekday: "long",

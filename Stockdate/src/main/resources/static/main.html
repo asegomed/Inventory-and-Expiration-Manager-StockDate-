@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f5f7f2">
     <title>StockDate | Home</title>
-    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/styles.css?v=2">
     <script src="/js/common.js" defer></script>
     <script src="/js/main.js" defer></script>
 </head>
@@ -13,12 +13,26 @@
 <div class="app-shell">
     <main class="main-content">
         <header class="topbar">
-            <a class="mobile-brand" href="/main.html" aria-label="StockDate home">
-                <span class="brand-mark" aria-hidden="true">S</span>
-                <span>StockDate</span>
-            </a>
-            <p class="topbar-note">Food inventory management</p>
-            <a class="button button-primary topbar-action" href="/products.html">Products</a>
+            <div class="topbar-identity">
+                <a class="mobile-brand" href="/main.html" aria-label="StockDate home">
+                    <span class="brand-mark" aria-hidden="true">S</span>
+                    <span>StockDate</span>
+                </a>
+                <p class="topbar-note">Food inventory management</p>
+            </div>
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a class="button button-primary topbar-action" href="/main.html" aria-current="page">Dashboard</a>
+                <a class="button button-primary topbar-action" href="/products.html">Products</a>
+                <a class="button button-secondary topbar-action" href="/admin/users.html" data-admin-link hidden>Users</a>
+                <a class="button button-secondary topbar-action" href="/admin/reports.html" data-admin-link hidden>Reports</a>
+                <a class="button button-secondary topbar-action" href="/admin/discards.html" data-admin-link hidden>Discard</a>
+                <a class="button button-secondary topbar-action" href="/movements.html">History</a>
+                <a class="button button-secondary topbar-action" href="/dispatch.html">Dispatch</a>
+                <form action="/logout" method="post">
+                    <input type="hidden" name="_csrf">
+                    <button class="button button-secondary topbar-action logout-button" type="submit" disabled>Log out</button>
+                </form>
+            </nav>
         </header>
 
         <div class="page-content">
@@ -32,6 +46,24 @@
                     </div>
                     <span id="today-label" class="date-label"></span>
                 </div>
+
+                <section id="dashboard-error" class="dashboard-load-error" role="alert" hidden>
+                    <div>
+                        <h2>Dashboard unavailable</h2>
+                        <p id="dashboard-error-message">Could not load inventory data.</p>
+                    </div>
+                    <button id="dashboard-retry" class="button button-secondary" type="button">Retry</button>
+                </section>
+
+                <div id="dashboard-data" hidden>
+                <section id="expired-stock-banner" class="dashboard-alert" role="alert" hidden>
+                    <div>
+                        <h2>Expired stock needs attention</h2>
+                        <p id="expired-stock-message"></p>
+                        <ul id="expired-stock-batches" class="expired-stock-list"></ul>
+                    </div>
+                    <a class="button button-secondary" href="/products.html?status=EXPIRED">View expired stock</a>
+                </section>
 
                 <div class="summary-grid" aria-label="Expiration overview">
                     <article class="summary-card">
@@ -65,6 +97,7 @@
                     </div>
                     <div id="dashboard-batches" class="batch-list"></div>
                 </section>
+                </div>
             </section>
         </div>
     </main>

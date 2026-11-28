@@ -1,5 +1,12 @@
 package stockdate.presentation.dto.request;
 
-// Placeholder for UC-08 (create a user). Not implemented yet.
-public class CreateUserRequest {
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record CreateUserRequest(
+        @NotBlank @Size(max = 50) String username,
+        @NotBlank @Size(max = 100) String fullName,
+        @NotBlank String role,
+        @NotBlank @Size(min = 8, max = 72) String password
+) {
 }

@@ -1,5 +1,10 @@
 package stockdate.presentation.dto.request;
 
-// Placeholder for UC-04 (FEFO dispatch). Not implemented yet.
-public class DispatchRequest {
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+public record DispatchRequest(
+        @NotNull @Positive Integer quantity,
+        String overrideReason
+) {
 }

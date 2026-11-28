@@ -4,7 +4,7 @@ package stockdate.service.observer;
  * Observer pattern: contract for components that must react when the stock changes.
  *
  * <p>The subject is {@link stockdate.service.InventoryManager}: after every operation that changes
- * the stock (register, update and, later, dispatch and discard) it calls {@link #onStockChanged()}
+ * the stock (register, update, dispatch, discard or deactivate) it calls {@link #onStockChanged()}
  * on every registered observer. The subject only knows this interface, not the concrete observers.
  *
  * <p>Concrete observers: {@link stockdate.service.ExpirationAlertService}.
