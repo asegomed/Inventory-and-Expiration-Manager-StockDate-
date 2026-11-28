@@ -26,7 +26,7 @@
 | Phase | Weeks | Status |
 |---|---|---|
 | Phase 1: Planning and Analysis | 1-5 | Done ([`Stockdate/Information/`](Stockdate/Information/)) |
-| Phase 2: Implementation Details | 6-11 | Done ([`Stockdate/Information/`](Stockdate)) |
+| Phase 2: Implementation Details | 6-11 | Done ([`Stockdate`](Stockdate)) |
 | Phase 3: Testing and Quality | 12-14 | Pending |
 
 Phase 2 progress:
