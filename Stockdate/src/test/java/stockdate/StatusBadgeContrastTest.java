@@ -33,6 +33,19 @@ class StatusBadgeContrastTest {
         }
     }
 
+    // BUG-02: Lighthouse found subtitles (.muted) and form hints (.form-hint) below 4.5:1.
+    // Both use --muted, which must stay readable on the card (--surface) and page (--page) backgrounds.
+    @Test
+    void secondaryTextMeetsWcagAaContrast() throws IOException {
+        String stylesheet = Files.readString(Path.of("src/main/resources/static/css/styles.css"));
+        Map<String, String> variables = readVariables(stylesheet);
+        for (String background : new String[] {"surface", "page"}) {
+            double contrast = contrastRatio(variables.get("muted"), variables.get(background));
+            assertTrue(contrast >= 4.5,
+                    () -> "--muted text on --" + background + " is " + contrast + ":1, below WCAG AA 4.5:1");
+        }
+    }
+
     private Map<String, String> readVariables(String stylesheet) {
         Map<String, String> variables = new HashMap<>();
         Matcher matcher = VARIABLE_PATTERN.matcher(stylesheet);
