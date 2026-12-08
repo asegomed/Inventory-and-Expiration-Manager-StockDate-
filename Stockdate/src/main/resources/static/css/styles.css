@@ -5,7 +5,7 @@
     --green-700: #28714b;
     --green-100: #e8f2e9;
     --ink: #1d2922;
-    --muted: #78827b;
+    --muted: #5f6962;
     --line: #e7ebe6;
     --surface: #ffffff;
     --page: #f5f7f2;
@@ -744,7 +744,7 @@ td:last-child {
 }
 
 th {
-    color: #77827a;
+    color: var(--muted);
     font-size: 12px;
     font-weight: 700;
 }
