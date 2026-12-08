@@ -94,25 +94,39 @@ public class UserService implements UserDetailsService, ApplicationRunner {
                 .orElseThrow(() -> new NoSuchElementException("User not found."));
         String role = validateRole(request.role());
         boolean active = request.active();
-        boolean isActingUser = user.getUsername().equals(actingUsername);
 
-        if (isActingUser && !active) {
+        checkSelfChange(user, role, active, actingUsername);
+        checkLastActiveAdmin(user, role, active);
+
+        user.update(request.fullName().trim(), role, active, encodeOptionalPassword(request.password()));
+        return toDto(userRepository.save(user));
+    }
+
+    // UC-08 4b: an admin cannot deactivate their own account or change their own role.
+    private static void checkSelfChange(UserEntity user, String newRole, boolean newActive, String actingUsername) {
+        if (!user.getUsername().equals(actingUsername)) {
+            return;
+        }
+        if (!newActive) {
             throw new IllegalArgumentException("You cannot deactivate your own account.");
         }
-        if (isActingUser && !role.equals(user.getRole())) {
+        if (!newRole.equals(user.getRole())) {
             throw new IllegalArgumentException("You cannot change your own role.");
         }
-        if (user.isActive() && ADMIN_ROLE.equals(user.getRole())
-                && (!active || !ADMIN_ROLE.equals(role))
-                && userRepository.countByRoleAndActiveTrue(ADMIN_ROLE) <= 1) {
+    }
+
+    // UC-08 4c: at least one active ADMIN account must exist at all times.
+    private void checkLastActiveAdmin(UserEntity user, String newRole, boolean newActive) {
+        boolean isActiveAdmin = user.isActive() && ADMIN_ROLE.equals(user.getRole());
+        boolean losesAdminAccess = !newActive || !ADMIN_ROLE.equals(newRole);
+        if (isActiveAdmin && losesAdminAccess && userRepository.countByRoleAndActiveTrue(ADMIN_ROLE) <= 1) {
             throw new IllegalArgumentException("The last active admin cannot be deactivated or demoted.");
         }
+    }
 
-        String passwordHash = request.password() == null || request.password().isBlank()
-                ? null
-                : passwordEncoder.encode(request.password());
-        user.update(request.fullName().trim(), role, active, passwordHash);
-        return toDto(userRepository.save(user));
+    // A blank password in the edit form means "keep the current one".
+    private String encodeOptionalPassword(String password) {
+        return password == null || password.isBlank() ? null : passwordEncoder.encode(password);
     }
 
     private String validateRole(String role) {

@@ -174,65 +174,82 @@ public class InventoryManager {
     @Transactional
     public BatchDTO dispatch(UUID id, DispatchRequest request, String username) {
         BatchEntity batch = findActiveBatch(id);
-        if (request == null || request.quantity() == null || request.quantity() <= 0) {
-            throw new IllegalArgumentException("Dispatch quantity must be greater than zero.");
-        }
+        int quantity = requirePositiveQuantity(request == null ? null : request.quantity(),
+                "Dispatch quantity must be greater than zero.");
         LocalDate today = LocalDate.now(clock);
-        if (!factory.createStrategy(batch.getExpirationDateType())
-                .canBeDispatched(batch.getExpirationDate(), today)) {
+        if (!isDispatchable(batch, today)) {
             throw new IllegalArgumentException("Expired use-by batches cannot be dispatched.");
         }
-        if (request.quantity() > batch.getQuantity()) {
-            throw new IllegalArgumentException("Quantity exceeds available stock. Maximum: " + batch.getQuantity());
-        }
+        requireAvailableStock(batch, quantity);
+        String overrideReason = checkFefoOrder(batch, request.overrideReason(), today);
 
-        BatchEntity firstByFefo = inventoryRepository
-                .findAllByActiveTrueAndProductNameIgnoreCaseOrderByExpirationDateAscIdAsc(batch.getProductName())
-                .stream()
-                .filter(candidate -> candidate.getQuantity() > 0)
-                .filter(candidate -> factory.createStrategy(candidate.getExpirationDateType())
-                        .canBeDispatched(candidate.getExpirationDate(), today))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No dispatchable stock is available."));
-        String overrideReason = request.overrideReason() == null ? "" : request.overrideReason().trim();
-        if (!batch.getId().equals(firstByFefo.getId()) && overrideReason.isBlank()) {
-            throw new IllegalArgumentException("An override reason is required when skipping the earliest batch.");
-        }
-
-        int remaining = batch.getQuantity() - request.quantity();
-        batch.update(batch.getProductName(), batch.getCategory(), remaining,
-                batch.getStorageLocation(), batch.getExpirationDate(), batch.getExpirationDateType());
-        if (remaining == 0) {
-            batch.deactivate();
-        }
-        BatchEntity saved = inventoryRepository.save(batch);
+        BatchEntity saved = decreaseStock(batch, quantity);
         movementRepository.save(new StockMovementEntity(saved, findUser(username), MovementType.DISPATCH,
-                request.quantity(), overrideReason.isBlank() ? null : overrideReason));
+                quantity, overrideReason));
         notifyObservers();
         return factory.createBatchDto(saved, today);
     }
 
     @Transactional
     public BatchDTO discard(DiscardRequest request, String username) {
-        if (request == null || request.batchId() == null || request.quantity() == null
-                || request.quantity() <= 0 || request.reason() == null) {
-            throw new IllegalArgumentException("A batch, positive quantity and discard reason are required.");
+        String invalidRequest = "A batch, positive quantity and discard reason are required.";
+        if (request == null || request.batchId() == null || request.reason() == null) {
+            throw new IllegalArgumentException(invalidRequest);
         }
+        int quantity = requirePositiveQuantity(request.quantity(), invalidRequest);
         BatchEntity batch = findActiveBatch(request.batchId());
-        if (request.quantity() > batch.getQuantity()) {
+        requireAvailableStock(batch, quantity);
+
+        BatchEntity saved = decreaseStock(batch, quantity);
+        movementRepository.save(new StockMovementEntity(saved, findUser(username), MovementType.DISCARD,
+                quantity, request.reason().name()));
+        notifyObservers();
+        return factory.createBatchDto(saved, LocalDate.now(clock));
+    }
+
+    private static int requirePositiveQuantity(Integer quantity, String message) {
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException(message);
+        }
+        return quantity;
+    }
+
+    private static void requireAvailableStock(BatchEntity batch, int quantity) {
+        if (quantity > batch.getQuantity()) {
             throw new IllegalArgumentException("Quantity exceeds available stock. Maximum: " + batch.getQuantity());
         }
-        int remaining = batch.getQuantity() - request.quantity();
+    }
+
+    private boolean isDispatchable(BatchEntity batch, LocalDate today) {
+        return factory.createStrategy(batch.getExpirationDateType())
+                .canBeDispatched(batch.getExpirationDate(), today);
+    }
+
+    // FEFO rule (UC-04): skipping the earliest dispatchable batch of the same product needs a reason.
+    private String checkFefoOrder(BatchEntity batch, String requestedReason, LocalDate today) {
+        BatchEntity firstByFefo = inventoryRepository
+                .findAllByActiveTrueAndProductNameIgnoreCaseOrderByExpirationDateAscIdAsc(batch.getProductName())
+                .stream()
+                .filter(candidate -> candidate.getQuantity() > 0)
+                .filter(candidate -> isDispatchable(candidate, today))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No dispatchable stock is available."));
+        String reason = requestedReason == null ? "" : requestedReason.trim();
+        if (!batch.getId().equals(firstByFefo.getId()) && reason.isBlank()) {
+            throw new IllegalArgumentException("An override reason is required when skipping the earliest batch.");
+        }
+        return reason.isBlank() ? null : reason;
+    }
+
+    // Shared by dispatch and discard: subtract units, deactivate at zero and save.
+    private BatchEntity decreaseStock(BatchEntity batch, int quantity) {
+        int remaining = batch.getQuantity() - quantity;
         batch.update(batch.getProductName(), batch.getCategory(), remaining,
                 batch.getStorageLocation(), batch.getExpirationDate(), batch.getExpirationDateType());
         if (remaining == 0) {
             batch.deactivate();
         }
-        BatchEntity saved = inventoryRepository.save(batch);
-        movementRepository.save(new StockMovementEntity(saved, findUser(username), MovementType.DISCARD,
-                request.quantity(), request.reason().name()));
-        notifyObservers();
-        return factory.createBatchDto(saved, LocalDate.now(clock));
+        return inventoryRepository.save(batch);
     }
 
     @Transactional

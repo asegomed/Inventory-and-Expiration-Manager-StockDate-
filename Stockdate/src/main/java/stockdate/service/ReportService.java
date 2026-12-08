@@ -19,6 +19,7 @@ public class ReportService {
 
     private static final DateTimeFormatter MONTH_START_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final String INVALID_MONTH = "Month must use the YYYY-MM format.";
     private final MovementRepository movementRepository;
 
     public ReportService(MovementRepository movementRepository) {
@@ -27,11 +28,14 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportDTO getMonthlyReport(String requestedMonth) {
+        if (requestedMonth == null || requestedMonth.isBlank()) {
+            throw new IllegalArgumentException(INVALID_MONTH);
+        }
         YearMonth month;
         try {
             month = YearMonth.parse(requestedMonth);
-        } catch (DateTimeParseException | NullPointerException exception) {
-            throw new IllegalArgumentException("Month must use the YYYY-MM format.", exception);
+        } catch (DateTimeParseException exception) {
+            throw new IllegalArgumentException(INVALID_MONTH, exception);
         }
 
         String start = month.atDay(1).atStartOfDay().format(MONTH_START_FORMAT);

@@ -21,4 +21,10 @@
         <exclude name="UseConcurrentHashMap"/>
     </rule>
     <rule ref="category/java/security.xml"/>
+
+    <!-- Added in Phase 3 after the static analysis review (section 5.3). -->
+    <rule ref="category/java/design.xml/CognitiveComplexity"/>
+    <rule ref="category/java/design.xml/NPathComplexity"/>
+    <rule ref="category/java/design.xml/AvoidCatchingGenericException"/>
+    <rule ref="category/java/design.xml/ExceptionAsFlowControl"/>
 </ruleset>
