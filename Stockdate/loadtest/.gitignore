@@ -1,0 +1,4 @@
+results-*.jtl
+report-*/
+jmeter.log
+*.db
