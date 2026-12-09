@@ -32,15 +32,25 @@ Windows:     gradlew.bat build
 macOS/Linux: sh ./gradlew build
 ```
 
-`build` compiles the code and runs Checkstyle and PMD. The `src/test/` suite
-includes an automated WCAG AA contrast check for the four
-expiration-status badges, along with functional tests for login failures,
-inventory operations, the expiration dashboard and monthly reports. JaCoCo
-enforces at least 80% line coverage for the three core inventory, expiration
-alert and report services during `check` and `build`.
+`build` compiles the code, runs the test suite and runs Checkstyle and PMD.
+To run only the verification steps, use `gradlew check`.
 
-The volunteer admin-route checks run with `build`; the API batch-save timing
-check is separate because timing depends on the machine:
+The `src/test/` suite has 55 automated tests in 13 classes:
+
+| Level | What it checks | Test classes |
+|---|---|---|
+| Unit | Business rules with mocked repositories: stock arithmetic, FEFO, date rules, status tiers, waste rate, user rules | `InventoryManagerTest`, `UserServiceTest`, `FactoryTest`, `ReportServiceTest`, `ExpirationAlertServiceTest`, `DashboardDateChangeTest`, `StatusBadgeContrastTest` |
+| Integration | Controllers, Spring Security, JPA and SQLite through real HTTP requests: status codes, roles, CSRF and the rows saved | `InventoryApiTest`, `AdminRouteSecurityTest`, `DeactivatedAccountLoginTest`, `InventoryFilterAndCategoryTest`, `DatabaseErrorHandlingTest`, `LegacyDatabaseMigratorTest` |
+
+JaCoCo enforces at least 80% line coverage for `InventoryManager`,
+`ExpirationAlertService` and `ReportService` during `check` and `build`; at
+the end of Phase 3 they are at 99%, 100% and 100%. The PMD ruleset also
+includes the `CognitiveComplexity`, `NPathComplexity`,
+`AvoidCatchingGenericException` and `ExceptionAsFlowControl` rules added in
+Phase 3, so a build with a new violation of those rules fails.
+
+The API batch-save timing check is separate because timing depends on the
+machine:
 
 ```text
 Windows:     gradlew.bat performanceTest
@@ -56,13 +66,33 @@ python scripts/verify_availability.py --url http://localhost:8080/actuator/healt
 ```
 
 `scripts/verify_portable_jar.py` and `scripts/verify_crash_atomicity.py`
-exercise a packaged executable JAR using a temporary SQLite database. The
-GitHub Actions workflow runs both checks on Windows, macOS, and Linux. The
-crash check uses only the `fault-injection` Spring profile; do not use that
-profile for a normal application run.
+exercise a packaged executable JAR using a temporary SQLite database. Build
+the JAR with `gradlew bootJar` before running them. The crash check uses the
+`fault-injection` Spring profile; do not use that profile for a normal
+application run.
+
+### Load test (NFR-PERF-01)
+
+The load test uses a separate database, so the real `stockdate.db` is never
+touched:
+
+```text
+python scripts/seed_load_test_data.py
+gradlew bootRun --args="--spring.datasource.url=jdbc:sqlite:loadtest/loadtest.db?foreign_keys=on --stockdate.browser.open=false"
+jmeter -n -t loadtest/stockdate-search.jmx -l loadtest/results-5-users.jtl -e -o loadtest/report-5-users
+```
+
+The seed script creates 10,000 batches in `loadtest/loadtest.db`. The JMeter
+plan (Apache JMeter 5.6.3) logs each virtual user in once and then repeats a
+product search, a status filter and the dashboard. Change the load with
+`-Jthreads=25 -Jduration=120 -Jrampup=20`; the host, port, user and password
+can be changed with `-Jhost`, `-Jport`, `-Juser` and `-Jpassword`. The
+generated database, `.jtl` files and HTML reports are ignored by Git.
 
 | Tool | Configuration | Report (Windows) |
 |---|---|---|
+| Tests | `src/test/java/stockdate/` | `build/reports/tests/test/index.html` |
+| JaCoCo | `build.gradle` | `build/reports/jacoco/test/html/index.html` |
 | Checkstyle | `config/checkstyle/checkstyle.xml` | `build/reports/checkstyle/main.html` |
 | PMD | `config/pmd/ruleset.xml` | `build/reports/pmd/main.html` |
 
@@ -76,10 +106,12 @@ On Windows the `build/` folder is placed under
   the nearest expiration, and a banner listing expired batches that need review.
 - `/products.html`: searchable product list and form to add or edit batches.
   Use the **Main menu** button to return to the dashboard.
-- `/movements.html`: recorded stock entries and adjustments with user and time.
+- `/movements.html`: recorded stock movements (entries, adjustments, dispatches
+  and discards) with user and time.
 - `/dispatch.html`: dispatch units from active stock with FEFO checks.
 - `/admin/discards.html`: admin-only page to record stock write-offs.
 - `/admin/reports.html`: admin-only monthly movement and waste report with CSV export.
+- `/admin/users.html`: admin-only account management.
 - `/index.html`: login page.
 
 The first startup creates an `admin` account if the database has no users.
@@ -112,8 +144,10 @@ require the `ADMIN` role. Admins can manage accounts at `/admin/users.html`.
 | `PUT` | `/api/admin/users/{id}` | Edit a user, role, active state or password (admin only) |
 | `GET` | `/actuator/health` | Application health check |
 
-Invalid batch data returns HTTP 400; updating or deleting a missing batch
-returns HTTP 404. Every batch is returned with `daysUntilExpiration`, a `status`
+Invalid batch data returns HTTP 400; updating, deleting or dispatching a
+missing batch returns HTTP 404; a volunteer calling an admin route gets HTTP
+403; and a database error returns HTTP 503 with a message saying that nothing
+was saved. Every batch is returned with `daysUntilExpiration`, a `status`
 (`EXPIRED`, `RED`, `YELLOW` or `GREEN`) and `dispatchable` (`false` for a
 use-by batch that has already expired).
 
@@ -132,7 +166,7 @@ The application follows a layered architecture. Java sources are in
 ```text
 src/main/
 ├── java/stockdate/
-│   ├── config/                   # Security, browser launcher
+│   ├── config/                   # Security, clock, browser launcher, startup database migration
 │   ├── persistence/
 │   │   ├── converter/            # LocalDate <-> ISO text for SQLite
 │   │   ├── entity/               # JPA entities (tables)
@@ -199,8 +233,26 @@ Implemented:
 - Status badges use text labels and colors that meet the WCAG AA 4.5:1 normal
   text contrast target, checked by `StatusBadgeContrastTest`.
 - Observer, Strategy and Factory design patterns.
-- Build and static checks with Checkstyle and PMD. The test sources have
-  been removed, so the configured Gradle test task currently has no tests to run.
+- Older databases are upgraded at startup by `config/LegacyDatabaseMigrator`;
+  if a step fails, the file is left exactly as it was.
+- Build and static checks with Checkstyle and PMD.
+
+Phase 3 (quality, testing and validation):
+
+- 55 automated tests, all passing; 90% instruction and 79% branch coverage.
+- 25 documented test cases (TC-01 to TC-25): 22 automated, 3 checked manually.
+- Verified NFRs: search p95 of 23 ms with 5 users and 10,000 batches
+  (NFR-PERF-01), batch save under 1 s (NFR-PERF-02), BCrypt passwords
+  (NFR-SEC-01), 403 on every admin route for volunteers (NFR-SEC-02), 100%
+  availability over 8 hours (NFR-REL-01), no half-saved batch after a crash
+  (NFR-REL-02), Lighthouse accessibility score of 100 (NFR-USA-02), coverage
+  (NFR-MAIN-01) and no PMD or Checkstyle errors (NFR-MAIN-02). The portable
+  JAR (NFR-PORT-01) was verified on Windows only.
+- Pending: Playwright browser tests, timed sessions with non-technical users
+  (NFR-USA-01), and splitting `InventoryManager` into smaller services.
+
+The full report is in
+[`Information/StockDate_Phase3_Weeks_12_14_.pdf`](Information/StockDate_Phase3_Weeks_12_14_.pdf).
 
 ## Local data
 

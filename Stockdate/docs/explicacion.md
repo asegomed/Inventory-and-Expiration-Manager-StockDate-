@@ -62,9 +62,8 @@ Stockdate/
 ### Java source: `src/main/java/stockdate`
 
 The project uses the standard Gradle/Maven layout: Java sources in
-`src/main/java` and resources in `src/main/resources`. The earlier
-`src/test` directory was removed because its initial tests are no longer
-used. Each Java source folder matches its declared package (for example
+`src/main/java`, resources in `src/main/resources` and tests in
+`src/test/java`. Each Java source folder matches its declared package (for example
 `src/main/java/stockdate/service/` is `package stockdate.service`).
 
 - `StockdateApplication.java`: application entry point; starts Spring Boot and
@@ -187,10 +186,14 @@ SQLite database and the SQL schema.
 
 ## Tests
 
-The initial `src/test` directory and its test files have been removed.
-JUnit and Mockito remain configured in `build.gradle` for future tests,
-but the test task currently has no project test sources and JaCoCo cannot
-produce a meaningful coverage report.
+`src/test/java/stockdate/` holds 55 automated tests in 13 classes, run with
+`gradlew test` (or `gradlew check`, which also runs JaCoCo, PMD and
+Checkstyle). Unit tests use JUnit 5 and Mockito; integration tests use Spring
+Boot Test with MockMvc against an in-memory SQLite database
+(`NfrIntegrationTestSupport`). `BatchSavePerformanceTest` is tagged
+`performance` and runs only with `gradlew performanceTest`. The test levels
+and the load test are described in the [README](../README.md#build-tests-and-code-quality)
+and in the Phase 3 document (`Information/StockDate_Phase3_Weeks_12_14_.pdf`).
 
 ## Build tools, documentation, and root files
 

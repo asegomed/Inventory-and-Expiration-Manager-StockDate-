@@ -27,20 +27,21 @@
 |---|---|---|
 | Phase 1: Planning and Analysis | 1-5 | Done ([`Stockdate/Information/`](Stockdate/Information/)) |
 | Phase 2: Implementation Details | 6-11 | Done ([`Stockdate`](Stockdate)) |
-| Phase 3: Testing and Quality | 12-14 | Pending |
+| Phase 3: Quality, Testing and Validation | 12-14 | Done ([`StockDate_Phase3_Weeks_12_14_.pdf`](Stockdate/Information/StockDate_Phase3_Weeks_12_14_.pdf)) |
 
-Phase 2 progress:
-* **Project structure (week 7):** Done. Layered architecture (presentation, service, persistence) with Gradle, Spring Data JPA, Spring Security, Actuator, JaCoCo, Checkstyle and PMD.
-* **Design patterns (week 9):** Done. Observer, Strategy and Factory (see [`Stockdate/README.md`](Stockdate/README.md#design-patterns)).
-* **Database schema (week 11):** Pending. Normalized tables for users, categories and stock movements.
+Phase 2 (implementation):
+* **Project structure (week 7):** Layered architecture (presentation, service, persistence) with Gradle, Spring Data JPA, Spring Security, Actuator, JaCoCo, Checkstyle and PMD.
+* **Design patterns (week 9):** Observer, Strategy and Factory (see [`Stockdate/README.md`](Stockdate/README.md#design-patterns)).
+* **Database schema (week 11):** Normalized tables for users, categories, batches and stock movements.
+* **Use cases UC-01 to UC-08:** login with roles, batch registration and search, FEFO dispatch, dashboard alerts, admin discards, monthly waste reports with CSV export, and user management.
 
-Implemented: dashboard summaries, batch listing and search, batch creation,
-editing and deletion, expiration status calculation, and persistence through
-Spring Data JPA.
-
-Not implemented yet: login and role permissions, stock
-dispatch/discard workflows, and reports. The application currently has no
-login prompt.
+Phase 3 (quality, testing and validation):
+* **Test suite:** 55 automated tests in 13 classes (unit and integration), all passing. Instruction coverage rose from 72% to 90%; the core services have 99-100% line coverage.
+* **Test cases:** 25 documented test cases (TC-01 to TC-25): 22 automated and 3 checked manually in the browser.
+* **Non-functional requirements:** 9 of 11 fully verified, including a JMeter load test with 10,000 batches (search p95 = 23 ms, limit 200 ms) and an 8-hour availability run (100% UP). NFR-PORT-01 was verified only on Windows, and NFR-USA-01 (sessions with users) is pending.
+* **Defects:** two found and fixed with a regression test each: database errors returned HTTP 500 instead of 503 (BUG-01), and low-contrast secondary text (BUG-02).
+* **Static analysis:** PMD design rules enabled; 5 problems fixed (startup migration, FEFO dispatch, user updates and generic catch blocks), and the stricter rules were added to the build.
+* **Next iteration:** Playwright browser tests, timed sessions with non-technical users, and splitting `InventoryManager`.
 
 ---
 
@@ -60,7 +61,7 @@ Java layers and folders is in
 * **Frontend:** HTML, CSS, and JavaScript (REST API + client-side rendering).
 * **Database:** SQLite, accessed through Spring Data JPA.
 * **Build tool:** Gradle (Wrapper included).
-* **Quality:** JUnit 5, Mockito, JaCoCo, Checkstyle and PMD.
+* **Quality:** JUnit 5, Mockito, Spring Boot Test (MockMvc), JaCoCo, Checkstyle, PMD, Apache JMeter (load test) and Lighthouse (accessibility).
 * **Development Environment (IDE):** IntelliJ IDEA.
 * **Deployment:** Executable JAR with `start.bat` / `start.sh`. Docker is optional (ADR-03).
 * **Version Control & Management:** Git and GitHub Projects.
@@ -70,3 +71,4 @@ Java layers and folders is in
 ## Repository Structure
 * [`Stockdate/`](Stockdate/): Application source code. See its [`README.md`](Stockdate/README.md) to run, build and test it.
 * [`Esquemas_Phase1/`](Esquemas_Phase1/): PlantUML diagrams from Phase 1 (class, component and sequence diagrams).
+* [`Stockdate/Information/`](Stockdate/Information/): Phase 1, Phase 2 and Phase 3 documents.
