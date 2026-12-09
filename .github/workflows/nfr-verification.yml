@@ -1,0 +1,73 @@
+name: Build and NFR verification
+
+# Runs the full quality gate on every push to main and on every pull request:
+# tests, JaCoCo coverage rule, PMD and Checkstyle (gradlew build), then the
+# portable JAR smoke test (NFR-PORT-01) and the crash-atomicity check
+# (NFR-REL-02) on Windows, macOS and Linux.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: Stockdate
+
+    env:
+      # Same build folder for Gradle and the Python scripts on every system.
+      STOCKDATE_BUILD_DIR: ${{ github.workspace }}/Stockdate/build
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build, test and static analysis (gradlew build)
+        run: ./gradlew build --no-daemon
+
+      - name: Portable JAR smoke test (NFR-PORT-01)
+        run: python scripts/verify_portable_jar.py
+
+      - name: Crash atomicity check (NFR-REL-02)
+        run: python scripts/verify_crash_atomicity.py
+
+      - name: Upload test, coverage and analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.os }}
+          path: Stockdate/build/reports/
+          if-no-files-found: ignore
