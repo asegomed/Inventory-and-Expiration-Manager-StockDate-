@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Integration tests for test cases TC-01, TC-05, TC-11, TC-14 and TC-19 (section 5.2).
+// Integration tests for test cases TC-01, TC-05, TC-11, TC-14, TC-19 and TC-25 (section 5.2).
 class InventoryApiTest extends NfrIntegrationTestSupport {
 
     private static final String VOLUNTEER = "nfr-volunteer";
@@ -105,6 +105,17 @@ class InventoryApiTest extends NfrIntegrationTestSupport {
                         .with(user(VOLUNTEER).roles("VOLUNTEER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void dispatchOfABatchThatDoesNotExistReturns404() throws Exception {
+        mockMvc.perform(post("/api/inventory/{id}/dispatch", UUID.randomUUID())
+                        .with(user(VOLUNTEER).roles("VOLUNTEER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\": 1}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Batch not found."));
     }
 
     // Threads are needed here to send both requests at the same moment. The executor is shut down in the
