@@ -71,6 +71,15 @@ the JAR with `gradlew bootJar` before running them. The crash check uses the
 `fault-injection` Spring profile; do not use that profile for a normal
 application run.
 
+### Continuous integration
+
+The GitHub Actions workflow
+[`.github/workflows/nfr-verification.yml`](../.github/workflows/nfr-verification.yml)
+runs on every push to `main` and on every pull request, on Windows, macOS and
+Linux with Java 17. It runs `gradlew build` (tests, JaCoCo coverage rule, PMD
+and Checkstyle), then the portable JAR smoke test and the crash-atomicity
+check, and uploads the reports as build artifacts.
+
 ### Load test (NFR-PERF-01)
 
 The load test uses a separate database, so the real `stockdate.db` is never

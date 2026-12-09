@@ -1,5 +1,7 @@
 # StockDate: Inventory and Expiration Manager
 
+[![Build and NFR verification](https://github.com/asegomed/Inventory-and-Expiration-Manager-StockDate-/actions/workflows/nfr-verification.yml/badge.svg)](https://github.com/asegomed/Inventory-and-Expiration-Manager-StockDate-/actions/workflows/nfr-verification.yml)
+
 **StockDate** is a web application designed to solve a critical problem: the inefficient management of inventory and expiration dates in small businesses and local food banks. Its main objective is to drastically reduce food waste and optimize the time of volunteers and coordinators.
 
 ---
@@ -65,6 +67,7 @@ Java layers and folders is in
 * **Development Environment (IDE):** IntelliJ IDEA.
 * **Deployment:** Executable JAR with `start.bat` / `start.sh`. Docker is optional (ADR-03).
 * **Version Control & Management:** Git and GitHub Projects.
+* **Continuous integration:** GitHub Actions builds and verifies every push to `main` and every pull request on Windows, macOS and Linux ([`nfr-verification.yml`](.github/workflows/nfr-verification.yml)).
 
 ---
 
@@ -72,3 +75,4 @@ Java layers and folders is in
 * [`Stockdate/`](Stockdate/): Application source code. See its [`README.md`](Stockdate/README.md) to run, build and test it.
 * [`Esquemas_Phase1/`](Esquemas_Phase1/): PlantUML diagrams from Phase 1 (class, component and sequence diagrams).
 * [`Stockdate/Information/`](Stockdate/Information/): Phase 1, Phase 2 and Phase 3 documents.
+* [`.github/workflows/`](.github/workflows/): CI workflow (build, tests, static analysis and NFR checks).
