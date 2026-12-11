@@ -243,8 +243,12 @@ which also runs JaCoCo, PMD and Checkstyle).
 - `scripts/seed_load_test_data.py`: fills `loadtest/loadtest.db` with 10,000
   batches; it refuses to write into `stockdate.db`.
 - `loadtest/stockdate-search.jmx`: JMeter plan for NFR-PERF-01 (search, status
-  filter and dashboard per virtual user). The generated database, results and
-  reports are ignored by Git.
+  filter and dashboard per virtual user).
+- `loadtest/results-<N>-users.jtl` and `loadtest/report-<N>-users/`: raw
+  results and HTML reports of the Phase 3 runs (5 to 500 users), kept as
+  evidence for NFR-PERF-01. `loadtest/loadtest.db` is the seeded database.
+- `availability-results.csv`: the 481 health checks of the 8-hour availability
+  run (NFR-REL-01).
 
 ## Continuous integration
 

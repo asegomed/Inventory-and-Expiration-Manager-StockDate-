@@ -1,4 +1,2 @@
-results-*.jtl
-report-*/
+# Load test outputs are kept in the repository as evidence for NFR-PERF-01.
 jmeter.log
-*.db

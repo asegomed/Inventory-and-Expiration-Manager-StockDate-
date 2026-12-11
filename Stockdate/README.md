@@ -95,8 +95,16 @@ The seed script creates 10,000 batches in `loadtest/loadtest.db`. The JMeter
 plan (Apache JMeter 5.6.3) logs each virtual user in once and then repeats a
 product search, a status filter and the dashboard. Change the load with
 `-Jthreads=25 -Jduration=120 -Jrampup=20`; the host, port, user and password
-can be changed with `-Jhost`, `-Jport`, `-Juser` and `-Jpassword`. The
-generated database, `.jtl` files and HTML reports are ignored by Git.
+can be changed with `-Jhost`, `-Jport`, `-Juser` and `-Jpassword`.
+
+The results of the Phase 3 runs are kept in `loadtest/` as evidence:
+`results-<N>-users.jtl` (raw JMeter results) and `report-<N>-users/` (HTML
+report; open its `index.html`, the figures are in `statistics.json`) for 5, 25,
+50, 100, 250 and 500 users. `report-50-users` is the first 50-user run, which
+was repeated as `report-50-users-b` (see the Phase 3 document, section 1.8).
+`loadtest/loadtest.db` is the seeded database used in those runs.
+`availability-results.csv` holds the 481 health checks of the 8-hour
+availability run (NFR-REL-01).
 
 | Tool | Configuration | Report (Windows) |
 |---|---|---|
