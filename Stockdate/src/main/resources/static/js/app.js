@@ -135,7 +135,7 @@ async function loadBatches() {
         if (!response.ok) {
             throw new Error("Could not load inventory.");
         }
-        const result = await response.json();
+        const result = await readJsonResponse(response);
         if (requestId !== inventoryRequestId) {
             return false;
         }
@@ -197,7 +197,7 @@ async function deactivateBatch(batchId) {
     try {
         const response = await fetchWithCsrf(`${API_URL}/${batchId}`, { method: "DELETE" });
         if (!response.ok) {
-            const result = await response.json();
+            const result = await readJsonResponse(response);
             throw new Error(result.message || "Could not deactivate the batch.");
         }
         if (!await loadBatches()) {
@@ -257,7 +257,7 @@ elements.form.addEventListener("submit", async event => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name: categoryName })
             });
-            const categoryResult = await categoryResponse.json();
+            const categoryResult = await readJsonResponse(categoryResponse);
             if (!categoryResponse.ok) {
                 throw new Error(categoryResult.message || "Could not create the category.");
             }
@@ -284,7 +284,7 @@ elements.form.addEventListener("submit", async event => {
             body: JSON.stringify(request)
         });
 
-        const result = await response.json();
+        const result = await readJsonResponse(response);
         if (!response.ok) {
             throw new Error(result.message || (isEditing ? "Could not update the batch." : "Could not save the batch."));
         }
@@ -308,7 +308,7 @@ async function loadCategories() {
         if (!response.ok) {
             throw new Error("Could not load categories.");
         }
-        const categories = await response.json();
+        const categories = await readJsonResponse(response);
         const select = elements.categorySelect;
         const inventorySelect = elements.inventoryCategory;
         for (const category of categories) {

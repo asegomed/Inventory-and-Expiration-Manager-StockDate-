@@ -65,7 +65,7 @@ public class InventoryController {
 
     @PostMapping("/inventory")
     @ResponseStatus(HttpStatus.CREATED)
-    public BatchDTO registerBatch(@RequestBody CreateBatchRequest request, Authentication authentication) {
+    public BatchDTO registerBatch(@Valid @RequestBody CreateBatchRequest request, Authentication authentication) {
         return inventoryManager.registerBatch(request, authentication.getName());
     }
 
@@ -76,7 +76,7 @@ public class InventoryController {
     }
 
     @PutMapping("/inventory/{id}")
-    public BatchDTO updateBatch(@PathVariable UUID id, @RequestBody CreateBatchRequest request,
+    public BatchDTO updateBatch(@PathVariable UUID id, @Valid @RequestBody CreateBatchRequest request,
                                 Authentication authentication) {
         return inventoryManager.updateBatch(id, request, authentication.getName());
     }

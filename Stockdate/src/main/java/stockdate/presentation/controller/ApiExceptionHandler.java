@@ -6,6 +6,7 @@ import org.springframework.dao.DataAccessException;
 import stockdate.presentation.dto.response.ApiError;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -22,6 +23,19 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> handleInvalidRequest(IllegalArgumentException exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError(exception.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException exception) {
+        String message = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .distinct()
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(" "));
+        if (message.isBlank()) {
+            message = "Invalid batch data.";
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiError(message));
     }
 
     @ExceptionHandler(NoSuchElementException.class)
